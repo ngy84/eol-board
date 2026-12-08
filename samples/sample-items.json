@@ -1,0 +1,12 @@
+[
+ {"product":"php","fw":"PHP","ver":"8.2","rel":"2022-12-08","act":"2024-12-31","eol":"2026-12-31","note":"社内ポータル（例）","auto":true},
+ {"product":"laravel","fw":"Laravel","ver":"12","rel":"2025-02-24","act":"2026-08-13","eol":"2027-02-24","note":"社内ポータル（例）","auto":true},
+ {"product":"laravel","fw":"Laravel","ver":"13","rel":"2026-03-17","act":"2027-09-30","eol":"2028-03-17","note":"新規受注システム（例）","auto":true},
+ {"product":"php","fw":"PHP","ver":"8.4","rel":"2024-11-21","act":"2026-12-31","eol":"2028-12-31","note":"新規受注システム（例）","auto":true},
+ {"product":"nodejs","fw":"Node.js","ver":"22","rel":"2024-04-24","act":"2025-10-21","eol":"2027-04-30","note":"フロントビルド（例）","auto":true},
+ {"product":"nextjs","fw":"Next.js","ver":"15","rel":"2024-10-21","act":"","eol":"2027-01-31","note":"コーポレートサイト（例）","auto":true},
+ {"product":"vue","fw":"Vue","ver":"3.5","rel":"2024-09-03","act":"","eol":"","note":"管理画面（例）","auto":true},
+ {"product":"django","fw":"Django","ver":"5.2","rel":"2025-04-02","act":"2025-12-03","eol":"2028-04-30","note":"分析API（例）","auto":true},
+ {"product":"rails","fw":"Rails","ver":"8.0","rel":"2024-11-07","act":"2026-05-07","eol":"2026-11-07","note":"旧会員サイト（例）","auto":true},
+ {"product":"spring-boot","fw":"Spring Boot","ver":"3.5","rel":"2025-05-31","act":"","eol":"2026-06-30","note":"基幹連携バッチ（例）","auto":true}
+]

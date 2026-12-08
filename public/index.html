@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>フレームワークEOL一覧</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 監査レポートのように冷静・正確。残り日数が主役。
+   IDEA: 保守契約の満了一覧表（ガントの付いた台帳）。
+   PICTURE: 今日の線が縦に走るEOLタイムライン。各バーの右端が期限。
+   COLOUR/TYPE: 白地・墨#101418・期限が近いものだけ黄#ffd84a／赤。Manrope + Noto Sans JP。
+   LAYOUT: 見出しと要約数字→タイムライン→登録フォームと台帳。 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#eef1f4);--mute:light-dark(#5b6672,#97a3ae);--line:light-dark(#e3e7eb,#262d34);--soft:light-dark(#f4f6f8,#171d23);--yel:#ffd84a;--red:light-dark(#c0261b,#ff6b5e);--amb:light-dark(#b45309,#f6a23c);--ok:light-dark(#3f5566,#8fa6b8);--none:light-dark(#9aa4ad,#5d6872)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Manrope,"Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.1;margin:0;text-wrap:balance;font-weight:800}
+h2{font-size:22px;margin:0 0 14px;font-weight:800}
+.mute{color:var(--mute);font-size:14px}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--soft);cursor:pointer;font-weight:700}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.stack td.n{text-align:start}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.head{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:end;justify-content:space-between}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;flex:1 1 520px;max-width:680px}
+.kpi{padding:14px 16px;border-inline-start:1px solid var(--line);cursor:pointer;background:none;border-radius:0;border-block:0;border-inline-end:0;text-align:start;min-height:0;font-weight:400}
+.kpi:first-child{border-inline-start:0}
+.kpi b{display:block;font-size:clamp(26px,3vw,36px);line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}
+.kpi span{font-size:13px;color:var(--mute)}
+.kpi.hot{background:var(--yel);color:#101418}.kpi.hot span{color:#3b3420}
+.kpi[aria-pressed=true]{box-shadow:inset 0 -4px 0 var(--ink)}
+@media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi:nth-child(3){border-inline-start:0}.kpi:nth-child(n+3){border-top:1px solid var(--line)}}
+</style>
+<header class="band" style="padding-bottom:12px"><div class="wrap head">
+  <div>
+    <h1 id="headline">フレームワークEOL一覧</h1>
+    <p class="mute" id="sub" style="margin:8px 0 0">今日の日付を基準に、登録したバージョンのサポート終了までの残りを表示します。</p>
+  </div>
+  <div class="kpis" id="kpis"></div>
+</div></header>
+
+<style>
+.tl{border:1px solid var(--line);border-radius:12px;padding:12px 0 8px;position:relative}
+.axis,.row{display:grid;grid-template-columns:200px minmax(0,1fr);align-items:center}
+.axis{height:26px;font-size:12px;color:var(--mute)}
+.track{position:relative;height:100%}
+.row{min-height:40px;cursor:pointer}.row:hover{background:var(--soft)}
+.lab{padding:0 14px;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lab small{font-weight:400;color:var(--mute);margin-inline-start:6px}
+.bar{position:absolute;top:50%;height:16px;transform:translateY(-50%);border-radius:4px;background:color-mix(in srgb,var(--c) 28%,transparent);border:1.5px solid var(--c)}
+.bar i{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--c) 70%,transparent);border-radius:2px 0 0 2px}
+.eolt{position:absolute;top:50%;transform:translateY(-50%);font-size:12px;font-weight:700;white-space:nowrap;padding-inline:6px;color:var(--c)}
+.tick{position:absolute;top:0;bottom:0;border-inline-start:1px solid var(--line);padding-inline-start:4px}
+.grid{position:absolute;inset:0 0 0 200px;pointer-events:none}
+.grid .g{position:absolute;top:26px;bottom:0;border-inline-start:1px dashed var(--line)}
+.today{position:absolute;top:4px;bottom:0;border-inline-start:2px solid var(--ink);z-index:2}
+.today span{position:absolute;bottom:-2px;left:4px;font-size:12px;font-weight:800;background:var(--yel);color:#101418;padding:0 6px;border-radius:4px;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:13px;color:var(--mute)}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px;background:var(--c)}
+.empty{padding:40px 16px;text-align:center;color:var(--mute)}
+@media(max-width:600px){.axis,.row{grid-template-columns:minmax(0,1fr)}.axis .lab{display:none}.row{padding:6px 10px}.row .track{height:22px}.lab{padding:0}.grid{left:10px;right:10px}.axis{padding-inline:10px}}
+</style>
+<section class="band" style="padding-top:12px"><div class="wrap">
+  <div class="tl" id="tl"></div>
+  <div class="legend">
+    <span style="--c:var(--red)">EOL済み</span><span style="--c:var(--amb)">90日以内</span><span style="--c:#c9a000">1年以内</span><span style="--c:var(--ok)">1年以上</span><span style="--c:var(--none)">EOL未定</span>
+    <span style="--c:var(--mute);opacity:.8">濃い部分＝アクティブサポート（バグ修正）期間</span>
+  </div>
+</div></section>
+
+<style>
+.cols{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:32px;align-items:start}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+form{display:grid;gap:12px;border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--soft)}
+label{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--mute)}
+input,select{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:100%}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.hint{font-size:13px;color:var(--mute);min-height:1.4em;margin:0}
+.bar2{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:start;font-size:13px;color:var(--mute);font-weight:700;border-bottom:2px solid var(--ink);padding:8px}
+td{border-bottom:1px solid var(--line);padding:10px 8px;vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.d{white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.sel td{background:color-mix(in srgb,var(--yel) 30%,transparent)}
+tbody tr{cursor:pointer}
+.pill{display:inline-block;font-size:12px;font-weight:800;padding:2px 8px;border-radius:99px;color:#fff;background:var(--c);white-space:nowrap}
+.pill.y{color:#101418}
+details{margin-top:24px;border-top:1px solid var(--line);padding-top:14px}
+summary{cursor:pointer;font-weight:700;min-height:32px}
+textarea{width:100%;min-height:160px;font:13px/1.5 ui-monospace,monospace;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);color:inherit}
+#save{font-size:13px;color:var(--mute)}
+.chk{display:flex;gap:8px;align-items:center;font-weight:500;color:var(--ink);font-size:14px}.chk input{width:20px;min-height:20px;height:20px;flex:none}
+.tag{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-inline-start:6px;font-weight:500}
+</style>
+<section class="band" style="padding-top:8px"><div class="wrap cols">
+  <div>
+    <h2 id="ftitle">バージョンを登録</h2>
+    <form id="f" autocomplete="off">
+      <label>フレームワーク / 言語<input id="fw" list="fwl" required placeholder="例: Laravel"></label>
+      <label>バージョン<input id="ver" list="verl" required placeholder="例: 12"></label>
+      <p class="hint" id="auto"></p>
+      <label>リリース日<input id="rel" type="date"></label>
+      <div class="two">
+        <label>バグ修正終了<input id="act" type="date"></label>
+        <label>EOL（セキュリティ終了）<input id="eol" type="date"></label>
+      </div>
+      <label class="chk"><input id="autoc" type="checkbox" checked> 公式日程（endoflife.date）で毎日自動更新する</label>
+      <label>使用プロジェクト・メモ<input id="note" placeholder="例: 社内ポータル"></label>
+      <div class="btns">
+        <button class="pri" type="submit" id="sub2">登録する</button>
+        <button type="button" id="cancel" hidden>キャンセル</button>
+        <button type="button" id="del" hidden style="color:var(--red)">削除</button>
+      </div>
+    </form>
+    <datalist id="fwl"></datalist><datalist id="verl"></datalist>
+  </div>
+  <div>
+    <div class="bar2">
+      <h2 style="margin:0">登録済み一覧</h2>
+      <div class="btns" style="align-items:center"><span id="save"></span><button type="button" id="undo" hidden>元に戻す</button><button type="button" id="sync">公式日程を今すぐ更新</button></div>
+    </div>
+    <input id="q" type="search" placeholder="名前・メモで絞り込み" style="margin-bottom:8px">
+    <table class="stack"><thead><tr><th>名前</th><th>状態</th><th class="n">残り</th><th>EOL</th><th>バグ修正終了</th><th>メモ</th></tr></thead><tbody id="tb"></tbody></table>
+    <p class="mute" style="margin-top:10px" id="syncinfo">日程の出典: endoflife.date</p>
+    <details>
+      <summary>データの書き出し・読み込み（JSON）</summary>
+      <p class="mute">別の環境へ移す場合やバックアップに。貼り付けて「読み込む」と、<b>全員が見ている一覧がすべて置き換わります</b>。</p>
+      <textarea id="json" spellcheck="false"></textarea>
+      <div class="btns" style="margin-top:8px"><button type="button" id="copy">コピー</button><button type="button" id="load">読み込む</button><span class="hint" id="jmsg"></span></div>
+    </details>
+  </div>
+</div></section>
+
+<script src="app.js"></script>
+</body>
+</html>

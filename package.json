@@ -1,0 +1,15 @@
+{
+  "name": "eol-board",
+  "version": "0.1.0",
+  "description": "フレームワーク・言語ランタイムの EOL（サポート終了日）をチームで共有・俯瞰するツール",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "DATA_DIR=./data node --watch src/server.js",
+    "test": "node --test"
+  }
+}

@@ -1,0 +1,22 @@
+services:
+  eol-board:
+    build: .
+    image: eol-board:0.1.0
+    container_name: eol-board
+    ports:
+      # 左（PC・サーバ側）のポートは .env の HOST_PORT で変更できる（未設定なら 8080）。
+      # 右（コンテナ内）は 8080 固定。Dockerfile は変更しないこと。
+      - "${HOST_PORT:-8080}:8080"
+    env_file:
+      - path: .env        # 任意。.env.example をコピーして使う
+        required: false
+    environment:
+      TZ: Asia/Tokyo
+    volumes:
+      - eol-data:/data
+      # 社内プロキシが HTTPS を復号する場合は、社内ルート CA を読み込ませる
+      - ./certs/corp-ca.pem:/certs/corp-ca.pem:ro
+    restart: unless-stopped
+
+volumes:
+  eol-data:

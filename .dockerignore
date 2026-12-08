@@ -1,0 +1,9 @@
+data
+backup
+*.tar
+.env
+.git
+node_modules
+docs
+samples
+README.md
